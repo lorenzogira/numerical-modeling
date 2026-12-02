@@ -1,0 +1,13 @@
+# Python / Jupyter
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+
+# Ambiente (uv)
+.venv/
+.ruff_cache/
+
+# Sistema / editor
+.DS_Store
+Thumbs.db
+.vscode/

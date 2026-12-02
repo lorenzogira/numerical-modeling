@@ -1,0 +1,139 @@
+\documentclass[10pt]{extarticle}
+\usepackage[a4paper,margin=1.2cm,top=1.1cm,bottom=1.2cm]{geometry}
+\usepackage{fontspec}
+
+\usepackage{amsmath,amssymb}
+\usepackage{multicol}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\setmainfont{DejaVu Sans}
+\setmonofont{DejaVu Sans Mono}[Scale=0.9]
+\definecolor{azul}{HTML}{1F4E79}
+\definecolor{cinza}{HTML}{F2F4F7}
+\titleformat{\section}{\color{azul}\bfseries\normalsize}{}{0pt}{}[\vspace{-0.5ex}\textcolor{azul}{\rule{\linewidth}{0.6pt}}]
+\titlespacing*{\section}{0pt}{1.2ex}{0.6ex}
+\lstset{language=Python,basicstyle=\ttfamily\footnotesize,backgroundcolor=\color{cinza},frame=none,
+  keywordstyle=\color{azul}\bfseries,commentstyle=\color{gray},showstringspaces=false,
+  aboveskip=2pt,belowskip=2pt,xleftmargin=2pt,columns=fullflexible,literate={á}{{\'a}}1 {ã}{{\~a}}1 {é}{{\'e}}1 {ç}{{\c{c}}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1 {õ}{{\~o}}1 {ê}{{\^e}}1}
+\setlist{nosep,leftmargin=1.1em}
+\setlength{\columnsep}{0.6cm}
+\setlength{\parindent}{0pt}
+\pagestyle{empty}
+\begin{document}
+{\color{azul}\Large\bfseries Guia rápido — Métodos Numéricos em Python}\\[0.3ex]
+{\small Lorenzo Faria Girardi — RA 188.195 \quad|\quad Cálculo Numérico — UNIFESP SJC}\\[-1ex]
+\textcolor{azul}{\rule{\linewidth}{1.2pt}}
+
+\sloppy
+\begin{multicols}{2}
+
+\section{1. Erros e ponto flutuante}
+$E_a=|x-\tilde x|$,\quad $E_r=E_a/|x|$,\quad $E_\%=100E_r$\\
+Arredondar: $E_a\le 0{,}5\cdot10^{-n}$; truncar: $E_a<10^{-n}$.\\
+Propagação: $y=x^n\Rightarrow \frac{\Delta y}{y}\approx |n|\frac{\Delta x}{x}$.\\
+Cancelamento: evite $a-b$ com $a\approx b$ (racionalize, use identidades: $1-\cos x=2\sin^2\frac x2$).\\
+$\varepsilon_{64}=2^{-52}\approx2{,}2\times10^{-16}$, $\varepsilon_{32}\approx1{,}2\times10^{-7}$;\\
+máx.\ \texttt{float64} $\approx1{,}8\times10^{308}$, \texttt{float32} $\approx3{,}4\times10^{38}$.
+\begin{lstlisting}
+np.finfo(np.float64).eps
+math.isclose(a, b, rel_tol=1e-9)
+np.round(x, n); np.trunc(x*10**n)/10**n
+with np.errstate(over="raise"): ...
+\end{lstlisting}
+
+\section{2. Bases numéricas}
+$(a_k\dots a_0)_b=\sum a_ib^i$ (Horner: $v\leftarrow vb+a_i$).\\
+Decimal$\to b$: divisões sucessivas (restos de baixo p/ cima).\\
+Fração$\to b$: multiplicações sucessivas (partes inteiras).\\
+Nº de algarismos: $b^{n-1}\le N<b^n$.\\
+C2 com $n$ bits: $[-2^{n-1},\,2^{n-1}-1]$; $-x=\overline{x}+1$.
+\begin{lstlisting}
+int("3A", 16); format(25, "08b"); hex(255)
+\end{lstlisting}
+
+\section{3. Zeros de funções}
+\textbf{Bolzano:} $f$ contínua e $f(a)f(b)<0\Rightarrow\exists\,r\in(a,b)$.\\
+\textbf{Bisseção:} $c=\frac{a+b}2$; $k\ge\log_2\frac{b-a}{\text{tol}}$; ordem 1.\\
+\textbf{Ponto fixo:} $x_{k+1}=g(x_k)$; converge se $|g'(x^*)|<1$.\\
+\textbf{Newton:} $x_{k+1}=x_k-\frac{f(x_k)}{f'(x_k)}$; ordem 2 (raiz simples), 1 (raiz múltipla: use $x-m\frac{f}{f'}$).\\
+\textbf{Secante:} $x_{k+1}=x_k-f_k\frac{x_k-x_{k-1}}{f_k-f_{k-1}}$; ordem $\approx1{,}618$.\\
+\textbf{Babilônico:} $x_{k+1}=\frac12(x_k+S/x_k)$ = Newton em $x^2-S$.\\
+Parada: $|x_{k+1}-x_k|<\text{tol}$ \emph{e} $|f(x_{k+1})|<\text{tol}$ + \texttt{max\_iter}.
+\begin{lstlisting}
+from scipy.optimize import brentq, newton
+brentq(f, a, b, xtol=1e-12)
+newton(f, x0, fprime=df)   # sem fprime: secante
+\end{lstlisting}
+
+\section{4. Sistemas lineares — diretos}
+\textbf{Gauss:} $m_{ik}=a_{ik}/a_{kk}$, $L_i\leftarrow L_i-m_{ik}L_k$; $\sim\frac23n^3$ op.\\
+Regressiva: $x_i=\big(c_i-\sum_{j>i}u_{ij}x_j\big)/u_{ii}$; $\sim n^2$.\\
+\textbf{Pivoteamento parcial:} pivô = maior $|a_{ik}|$ da coluna.\\
+\textbf{LU:} $A=LU$ (ou $PA=LU$); $Ly=b$, $Ux=y$ — fatora 1 vez, reusa para vários $b$.\\
+\textbf{Cholesky} ($A$ simétrica def.\ positiva): $A=LL^T$,
+$l_{jj}=\sqrt{a_{jj}-\sum_{k<j}l_{jk}^2}$, $l_{ij}=\frac{a_{ij}-\sum_{k<j}l_{ik}l_{jk}}{l_{jj}}$; $\sim\frac13n^3$.\\
+SPD: Sylvester (menores líderes $>0$) ou autovalores $>0$.\\
+Rouché–Capelli: $\text{posto}A=\text{posto}[A|b]=n$ (SPD), $<n$ (SPI), $\text{posto}A<\text{posto}[A|b]$ (SI).
+\begin{lstlisting}
+np.linalg.solve(A, b); np.linalg.matrix_rank(A)
+from scipy.linalg import lu_factor, lu_solve, cho_factor
+np.linalg.cholesky(A); np.linalg.cond(A)
+\end{lstlisting}
+
+\section{5. Sistemas lineares — iterativos}
+\textbf{Jacobi:} $x_i^{(k)}=\frac{b_i-\sum_{j\ne i}a_{ij}x_j^{(k-1)}}{a_{ii}}$.\\
+\textbf{Gauss-Seidel:} idem, usando os $x_j^{(k)}$ já atualizados ($j<i$).\\
+\textbf{SOR:} $x_i^{(k)}=(1-\omega)x_i^{(k-1)}+\omega\,\tilde x_i^{GS}$, $0<\omega<2$.\\
+Critério das linhas: $|a_{ii}|>\sum_{j\ne i}|a_{ij}|$ $\Rightarrow$ converge.\\
+Converge $\iff\rho(T)<1$; $T_J=-D^{-1}(L+U)$, $T_{GS}=-(D+L)^{-1}U$.\\
+Young (tridiagonal SPD): $\omega_{opt}=\frac{2}{1+\sqrt{1-\rho(T_J)^2}}$.\\
+Parada: $\|x^{(k)}-x^{(k-1)}\|_\infty<\text{tol}$ e resíduo $\|b-Ax\|_\infty$.
+\begin{lstlisting}
+max(abs(np.linalg.eigvals(T)))   # raio espectral
+\end{lstlisting}
+
+\section{6. Interpolação}
+$m$ nós distintos $\Rightarrow$ polinômio único de grau $\le m-1$.\\
+\textbf{Lagrange:} $P(x)=\sum y_iL_i(x)$, $L_i=\prod_{j\ne i}\frac{x-x_j}{x_i-x_j}$.\\
+\textbf{Newton:} $P(x)=\sum_k f[x_0..x_k]\prod_{j<k}(x-x_j)$,\\
+$f[x_i..x_{i+k}]=\frac{f[x_{i+1}..]-f[..x_{i+k-1}]}{x_{i+k}-x_i}$.\\
+\textbf{Erro:} $f(x)-P_n(x)=\frac{f^{(n+1)}(\xi)}{(n+1)!}\prod(x-x_i)$.\\
+Runge: grau alto + nós equiespaçados oscila $\to$ Chebyshev $x_k=\cos\frac{(2k+1)\pi}{2n}$ ou splines.\\
+Spline cúbica natural: $C^2$, $S''=0$ nas pontas; erro $\mathcal O(h^4)$.\\
+Com ruído: regressão/suavização, não interpolação.
+\begin{lstlisting}
+from scipy.interpolate import (CubicSpline,
+    BarycentricInterpolator, make_smoothing_spline)
+np.polynomial.Polynomial.fit(x, y, deg).convert()
+\end{lstlisting}
+
+\section{7. Integração numérica ($h=\frac{b-a}n$)}
+\textbf{Ponto médio:} $h\sum f(a+(i+\tfrac12)h)$;\ erro $-\frac{(b-a)h^2}{24}f''$.\\
+\textbf{Trapézios:} $h\big[\tfrac{f_0+f_n}2+\sum_{i=1}^{n-1}f_i\big]$;\ erro $\frac{(b-a)h^2}{12}f''$.\\
+\textbf{Simpson 1/3} ($n$ par): $\frac h3\big[f_0+4\!\sum\! f_{\text{ímp}}+2\!\sum\! f_{\text{par}}+f_n\big]$;\ erro $\mathcal O(h^4)$.\\
+Ordem empírica: $p\approx\log_2\frac{E(n)}{E(2n)}$.\\
+Richardson: $I\approx I_{2n}+\frac{I_{2n}-I_n}{2^p-1}$.
+\begin{lstlisting}
+from scipy.integrate import quad, simpson, trapezoid
+quad(f, a, b)      # referência
+\end{lstlisting}
+
+\section{8. EDP explícita (FTCS, difusão)}
+$u_i^{n+1}=u_i^n+r(u_{i+1}^n-2u_i^n+u_{i-1}^n)$, $r=\frac{\nu\Delta t}{\Delta y^2}\le\frac12$.\\
+$\Delta y/2\Rightarrow\Delta t_{\max}/4$. Fator de von Neumann: $G=1-4r\sin^2\frac{k\Delta y}2$.\\
+Instabilidade $\ne$ overflow (o overflow é só o sintoma final).
+
+\section{9. Gráficos e tabelas}
+\begin{lstlisting}
+fig, ax = plt.subplots(figsize=(8, 4))
+ax.semilogy(k, erro, "o-", label="erro")
+ax.loglog(n, E); ax.axhline(tol, ls=":")
+ax.legend(); ax.grid(True, which="both")
+plt.savefig("fig.png", dpi=150)
+pd.DataFrame(linhas)   # lista de dicts
+f"{v:.3e}"  f"{v:.6f}"  f"{v:8.2f}"
+\end{lstlisting}
+\end{multicols}
+\end{document}
